@@ -32,16 +32,15 @@ npm install @radious.io/sdk zod
 - \`zod\`: Define and sync asset validation schemas directly from code (\`radious.assets.syncFromZod\`).
 
 ## 2. Configure Environment Variables (\`.env\`)
-- **Backend / Server / AI Agents** (never expose to browser):
+- **Backend / Server / AI Agents** (never expose to browser — defaults to \`https://api.radious.io\` and auto-routes to your workspace region):
   \`\`\`env
   RADIOUS_API_KEY=rad_sk_live_...
-  RADIOUS_API_URL=https://api.radious.io
   \`\`\`
 - **Next.js / Browser Direct Frontend** (read-only, public properties only):
   \`\`\`env
   NEXT_PUBLIC_RADIOUS_PUBLISHABLE_KEY=rad_pk_live_...
-  NEXT_PUBLIC_RADIOUS_API_URL=https://api.radious.io
   \`\`\`
+  *(Optional: set \`RADIOUS_API_URL\` / \`NEXT_PUBLIC_RADIOUS_API_URL\` only when targeting local dev or a custom API host.)*
 
 ## 3. Choose Your Architecture
 - **Pattern A — Public Catalog / Direct Frontend (Stores, Franchises, EV Chargers, Warehouses):** Manage assets in the Radious Dashboard or via MCP, and query directly from the browser with a read-only \`rad_pk_...\` key (locked to Allowed Origins, Allowed Assets, and Allowed Areas).
@@ -55,7 +54,6 @@ import { RadiousClient } from '@radious.io/sdk';
 
 const radious = new RadiousClient({
   apiKey: process.env.RADIOUS_API_KEY!,
-  baseUrl: process.env.RADIOUS_API_URL,
 });
 
 // 1. Define / sync an asset schema (requires \`admin\` scope)
@@ -142,7 +140,6 @@ Ideal when you manage assets/locations in the Radious Dashboard (warehouses, sto
 ## 2. Add to \`.env.local\`
 \`\`\`env
 NEXT_PUBLIC_RADIOUS_PUBLISHABLE_KEY=rad_pk_live_...
-NEXT_PUBLIC_RADIOUS_API_URL=https://api.radious.io
 \`\`\`
 
 ## 3. Query Directly from Next.js Client or Server Components
@@ -151,7 +148,6 @@ import { createPublishableClient } from '@radious.io/sdk';
 
 export const radiousPublic = createPublishableClient({
   publishableKey: process.env.NEXT_PUBLIC_RADIOUS_PUBLISHABLE_KEY!,
-  baseUrl: process.env.NEXT_PUBLIC_RADIOUS_API_URL,
 });
 
 // Guaranteed read-only; all visibility="secret" (Private) global & custom properties are stripped server-side.
@@ -189,7 +185,6 @@ import { RadiousClient } from '@radious.io/sdk';
 
 const radious = new RadiousClient({
   apiKey: process.env.RADIOUS_API_KEY!, // rad_sk_live_...
-  baseUrl: process.env.RADIOUS_API_URL,
 });
 
 // Fetch by Location ID directly — returns both public & secret fields
@@ -335,7 +330,7 @@ const { webhook, signingSecret } = await radious.webhooks.create({
   name: 'City Exit Alert',
   url: 'https://api.yourapp.com/webhooks/radious',
   events: ['area.entered', 'area.exited'],
-  zoneIds: [area.id],
+  areaIds: [area.id],
   assetTypes: ['drivers'],
 });
 \`\`\`

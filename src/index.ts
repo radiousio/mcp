@@ -17,6 +17,7 @@ import {
   AreaLocationsQuerySchema,
   AreaQueryBaseSchema,
   CreateAssetTypeSchema,
+  CreateSharedPropertySchema,
   CreateWebhookSchema,
   CreateZoneSchema,
   MatchPointZonesSchema,
@@ -27,6 +28,7 @@ import {
   refineNearbyOrigin,
   UpdateAssetTypeSchema,
   UpdateEntrySchema,
+  UpdateZoneSchema,
   UpsertEntrySchema,
   type RadiousClientOptions,
   type TypedAreaQueryInput,
@@ -44,18 +46,22 @@ export const RADIOUS_MCP_TOOL_NAMES = [
   'list_asset_types',
   'define_asset_type',
   'update_asset_type',
+  'list_properties',
+  'create_property',
   'upsert_location',
   'update_location',
   'move_location',
   'find_nearby',
   'get_location',
   'delete_location',
-  'list_zones',
+  'list_areas',
   'search_boundary',
-  'create_zone',
+  'create_area',
+  'update_area',
+  'delete_area',
   'find_in_area',
   'get_locations_in_area',
-  'match_point_zones',
+  'match_point_areas',
   'list_webhooks',
   'create_webhook',
   'delete_webhook',
@@ -198,6 +204,28 @@ export function createRadiousMcpServer(options: RadiousClientOptions): McpServer
   );
 
   server.registerTool(
+    'list_properties',
+    {
+      title: 'List Shared & Global Properties',
+      description:
+        'List reusable workspace shared properties alongside the built-in global reserved properties catalog.',
+      inputSchema: z.object({}),
+    },
+    async () => textJson(await client.properties.list()),
+  );
+
+  server.registerTool(
+    'create_property',
+    {
+      title: 'Create Reusable Shared Property',
+      description:
+        'Create a reusable typed property definition that can be attached across multiple asset types.',
+      inputSchema: CreateSharedPropertySchema,
+    },
+    async (input) => textJson(await client.properties.create(input)),
+  );
+
+  server.registerTool(
     'upsert_location',
     {
       title: 'Store or Upsert Location',
@@ -263,13 +291,14 @@ export function createRadiousMcpServer(options: RadiousClientOptions): McpServer
     'get_location',
     {
       title: 'Get Single Location',
-      description: 'Retrieve a location entry by internal id, externalId, or slug.',
+      description: 'Retrieve a location entry by internal id (or by assetType + externalId/slug).',
       inputSchema: z.object({
-        assetType: z.string().min(1),
         id: z.string().min(1),
+        assetType: z.string().min(1).optional(),
       }),
     },
-    async ({ assetType, id }) => textJson(await client.collection(assetType).get(id)),
+    async ({ assetType, id }) =>
+      textJson(assetType ? await client.collection(assetType).get(id) : await client.locations.get(id)),
   );
 
   server.registerTool(
@@ -289,10 +318,10 @@ export function createRadiousMcpServer(options: RadiousClientOptions): McpServer
   );
 
   server.registerTool(
-    'list_zones',
+    'list_areas',
     {
-      title: 'List Geofence Areas & Borders',
-      description: 'List configured polygon, MultiPolygon, or circle geofence areas.',
+      title: 'List Operating Areas & Geofences',
+      description: 'List configured polygon, MultiPolygon, or circle operating areas.',
       inputSchema: z.object({
         attachedAssetType: z.string().optional(),
         attachedEntryId: z.string().optional(),
@@ -315,20 +344,48 @@ export function createRadiousMcpServer(options: RadiousClientOptions): McpServer
   );
 
   server.registerTool(
-    'create_zone',
+    'create_area',
     {
-      title: 'Create Polygon, MultiPolygon, or Circle Area',
-      description: 'Create a saved geographic boundary (Polygon, MultiPolygon, or Circle).',
+      title: 'Create Operating Area (Polygon, MultiPolygon, or Circle)',
+      description: 'Create a saved geographic operating area (Polygon, MultiPolygon, or Circle).',
       inputSchema: CreateZoneSchema,
     },
     async (input) => textJson(await client.areas.create(input)),
   );
 
   server.registerTool(
+    'update_area',
+    {
+      title: 'Update Operating Area',
+      description: 'Update name, geometry, active status, or attached entries on an existing operating area.',
+      inputSchema: z.object({
+        id: z.string().min(1),
+        patch: UpdateZoneSchema,
+      }),
+    },
+    async ({ id, patch }) => textJson(await client.areas.update(id, patch)),
+  );
+
+  server.registerTool(
+    'delete_area',
+    {
+      title: 'Delete Operating Area',
+      description: 'Delete a saved operating area by ID or slug.',
+      inputSchema: z.object({
+        id: z.string().min(1),
+      }),
+    },
+    async ({ id }) => {
+      await client.areas.delete(id);
+      return textJson({ deleted: true, id });
+    },
+  );
+
+  server.registerTool(
     'find_in_area',
     {
       title: 'Find Locations Inside Area, Polygon/MultiPolygon, or Bounding Box',
-      description: 'Query all entries of an assetType inside a saved areaId/zoneId, GeoJSON Polygon/MultiPolygon, or bbox.',
+      description: 'Query all entries of an assetType inside a saved areaId, GeoJSON Polygon/MultiPolygon, or bbox.',
       inputSchema: AreaQueryBaseSchema.extend({
         assetType: z.string().min(1),
       }).superRefine(refineAreaQueryShape),
@@ -345,7 +402,7 @@ export function createRadiousMcpServer(options: RadiousClientOptions): McpServer
     'get_locations_in_area',
     {
       title: 'Get All Locations Inside an Area ID',
-      description: 'Fetch all locations inside a saved Geofence Area by Area ID (single assetType or across all assets).',
+      description: 'Fetch all locations inside a saved operating area by Area ID (single assetType or across all assets).',
       inputSchema: AreaLocationsQuerySchema.extend({
         areaId: z.string().min(1),
       }),
@@ -354,10 +411,10 @@ export function createRadiousMcpServer(options: RadiousClientOptions): McpServer
   );
 
   server.registerTool(
-    'match_point_zones',
+    'match_point_areas',
     {
       title: 'Check Which Areas Contain a Coordinate',
-      description: 'Return all active geofence areas that contain a given { longitude, latitude } point.',
+      description: 'Return all active operating areas that contain a given { longitude, latitude } point.',
       inputSchema: MatchPointZonesSchema,
     },
     async (input) => textJson(await client.areas.matchPoint(input)),
