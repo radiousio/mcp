@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node-version: [20, 22]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+      - name: Install dependencies (uses npm @radious.io/sdk once published, or builds radiousio/sdk pre-launch)
+        run: |
+          if npm view @radious.io/sdk version >/dev/null 2>&1; then
+            npm install
+          else
+            git clone --depth 1 https://github.com/radiousio/sdk.git /tmp/radious-sdk
+            (cd /tmp/radious-sdk && npm install && npm run build && npm pack --pack-destination /tmp)
+            SDK_TGZ=$(ls /tmp/radious.io-sdk-*.tgz | head -n 1)
+            npm pkg set "dependencies.@radious.io/sdk=file:$SDK_TGZ"
+            npm install --no-package-lock
+          fi
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm test

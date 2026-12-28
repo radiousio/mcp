@@ -1,0 +1,78 @@
+{
+  "name": "@radious.io/mcp",
+  "version": "0.1.0",
+  "description": "Official Model Context Protocol (MCP) server for Radious geospatial indexing, geofencing, and nearby search",
+  "license": "MIT",
+  "author": "Radious",
+  "homepage": "https://radious.io/documentation",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/radiousio/mcp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/radiousio/mcp/issues"
+  },
+  "keywords": [
+    "radious",
+    "mcp",
+    "model-context-protocol",
+    "geospatial",
+    "postgis",
+    "nearby-search",
+    "geofencing",
+    "ai-agents"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "type": "module",
+  "bin": {
+    "radious-mcp": "./dist/cli.js"
+  },
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    },
+    "./guides": {
+      "types": "./dist/guides.d.ts",
+      "import": "./dist/guides.js",
+      "require": "./dist/guides.cjs"
+    }
+  },
+  "typesVersions": {
+    "*": {
+      "guides": ["./dist/guides.d.ts"]
+    }
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "clean": "rm -rf dist"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "^2.6.0",
+    "@radious.io/sdk": "^0.1.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsup": "^9.0.0",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  }
+}
