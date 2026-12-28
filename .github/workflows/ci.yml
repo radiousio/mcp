@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        node-version: [20, 22]
+        node-version: [22, 24]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -28,7 +28,12 @@ jobs:
             git clone --depth 1 https://github.com/radiousio/sdk.git /tmp/radious-sdk
             (cd /tmp/radious-sdk && npm install && npm run build && npm pack --pack-destination /tmp)
             SDK_TGZ=$(ls /tmp/radious.io-sdk-*.tgz | head -n 1)
-            npm pkg set "dependencies.@radious.io/sdk=file:$SDK_TGZ"
+            node -e '
+              const fs = require("node:fs");
+              const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+              pkg.dependencies["@radious.io/sdk"] = "file:" + process.argv[1];
+              fs.writeFileSync("package.json", JSON.stringify(pkg, null, 2) + "\n");
+            ' "$SDK_TGZ"
             npm install --no-package-lock
           fi
       - run: npm run typecheck
